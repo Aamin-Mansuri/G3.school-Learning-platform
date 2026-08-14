@@ -22,58 +22,29 @@ const app = express();
 /* =========================
    DATABASE
 ========================= */
-connectDB();
 
-/* =========================
-   SECURITY
-========================= */
-app.use(helmet());
+connectDB();
 
 /* =========================
    CORS
 ========================= */
 
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  "http://localhost:5173",
-  "http://localhost:3000",
-].filter(Boolean);
-
+// Reflect the requesting frontend origin.
+// This fixes deployment CORS/preflight issues.
 app.use(
   cors({
-    origin: function (origin, callback) {
-      // Allow requests without origin
-      // Example: Postman, server-to-server
-      if (!origin) {
-        return callback(null, true);
-      }
-
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      console.log("❌ CORS blocked origin:", origin);
-
-      return callback(new Error("Not allowed by CORS"));
-    },
-
+    origin: true,
     credentials: true,
-
-    methods: [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
-
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+/* =========================
+   SECURITY
+========================= */
+
+app.use(helmet());
 
 /* =========================
    BODY PARSER
@@ -100,14 +71,8 @@ app.use(
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
-
   standardHeaders: true,
   legacyHeaders: false,
-
-  message: {
-    success: false,
-    message: "Too many requests. Please try again later.",
-  },
 });
 
 app.use("/api", apiLimiter);
@@ -121,7 +86,6 @@ app.get("/api/health", (req, res) => {
     success: true,
     status: "ok",
     uptime: process.uptime(),
-    environment: process.env.NODE_ENV || "development",
   });
 });
 
@@ -130,27 +94,17 @@ app.get("/api/health", (req, res) => {
 ========================= */
 
 app.use("/api/auth", authRoutes);
-
 app.use("/api/courses", courseRoutes);
-
 app.use("/api/modules", moduleRoutes);
-
 app.use("/api/lessons", lessonRoutes);
-
 app.use("/api/dashboard", dashboardRoutes);
-
 app.use("/api/users", userRoutes);
 
 /* =========================
-   404
+   ERROR HANDLING
 ========================= */
 
 app.use(notFound);
-
-/* =========================
-   ERROR HANDLER
-========================= */
-
 app.use(errorHandler);
 
 /* =========================
@@ -163,6 +117,5 @@ app.listen(PORT, () => {
   console.log("=================================");
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🌍 Environment: ${process.env.NODE_ENV || "development"}`);
-  console.log(`🔗 Client URL: ${process.env.CLIENT_URL || "Not configured"}`);
   console.log("=================================");
 });

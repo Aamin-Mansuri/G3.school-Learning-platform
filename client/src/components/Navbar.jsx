@@ -1,0 +1,166 @@
+import { useState, useEffect } from "react";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
+import { FiMenu, FiX, FiCode, FiSun, FiMoon, FiUser, FiLogOut, FiArrowRight } from "react-icons/fi";
+import { logout } from "../store/authSlice.js";
+import { useTheme } from "../context/ThemeContext.jsx";
+
+const navLinks = [
+  { to: "/courses", label: "Courses" },
+  { to: "/playground", label: "Playground" },
+  { to: "/about", label: "About" },
+];
+
+export default function Navbar() {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { user } = useSelector((s) => s.auth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isDark, toggleTheme } = useTheme();
+
+  // Handle scroll effect for the "Island"
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const handleLogout = () => {
+    dispatch(logout());
+    navigate("/");
+    setOpen(false);
+  };
+
+  return (
+    <div className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${scrolled ? "pt-2" : "pt-4"}`}>
+      <header 
+        className={`mx-auto transition-all duration-500 ease-in-out
+          ${scrolled 
+            ? "max-w-[90%] md:max-w-4xl rounded-2xl border-slate-200/50 bg-white/70 shadow-2xl dark:border-slate-700/50 dark:bg-slate-900/70" 
+            : "max-w-[95%] md:max-w-6xl rounded-3xl border-transparent bg-transparent"
+          } 
+          border px-4 py-2 backdrop-blur-xl`}
+      >
+        <nav className="flex items-center justify-between">
+          {/* Brand - Neon Logo */}
+          <Link to="/" className="group flex items-center gap-2">
+            <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+              <FiCode size={20} className="relative z-10" />
+              <div className="absolute inset-0 translate-y-10 bg-brand-500 transition-transform duration-300 group-hover:translate-y-0" />
+            </div>
+            <span className="hidden text-lg font-black tracking-tighter sm:block dark:text-white">
+              ESCHOOL<span className="text-brand-500">.</span>
+            </span>
+          </Link>
+
+          {/* Center Links - Animated Pill Logic */}
+          <div className="hidden items-center gap-1 rounded-full border border-slate-200/50 bg-slate-100/50 p-1 dark:border-slate-700/50 dark:bg-slate-800/50 md:flex">
+            {navLinks.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                className={({ isActive }) =>
+                  `relative px-5 py-2 text-sm font-bold transition-all duration-300 ${
+                    isActive
+                      ? "text-white"
+                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className="relative z-10">{l.label}</span>
+                    {isActive && (
+                      <div className="absolute inset-0 rounded-full bg-brand-600 shadow-lg shadow-brand-500/40" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+
+          {/* Right Section - Interactive Elements */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+            >
+              {isDark ? <FiSun size={18} /> : <FiMoon size={18} />}
+            </button>
+
+            {user ? (
+              <div className="flex items-center gap-1 rounded-full bg-slate-900 p-1 dark:bg-brand-500">
+                <Link 
+                  to="/dashboard" 
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-900 transition-transform hover:scale-90"
+                  title="Dashboard"
+                >
+                  <FiUser size={16} />
+                </Link>
+                <button 
+                  onClick={handleLogout}
+                  className="px-2 text-white transition-opacity hover:opacity-70"
+                >
+                  <FiLogOut size={16} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link to="/login" className="px-4 text-sm font-bold text-slate-700 hover:text-brand-600 dark:text-slate-300">
+                  Log in
+                </Link>
+                <Link 
+                  to="/signup" 
+                  className="group relative hidden overflow-hidden rounded-full bg-slate-900 px-6 py-2.5 text-sm font-bold text-white transition-all hover:pr-10 dark:bg-white dark:text-slate-900 sm:block"
+                >
+                  <span className="relative z-10">Sign Up</span>
+                  <FiArrowRight className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 transition-all group-hover:opacity-100" />
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile Trigger */}
+            <button
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white md:hidden dark:border-slate-700 dark:bg-slate-900"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <FiX size={20} /> : <FiMenu size={20} />}
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      {/* Unique Full-Screen Mobile Overlay */}
+      <div 
+        className={`fixed inset-0 z-[-1] flex flex-col items-center justify-center bg-white/90 backdrop-blur-2xl transition-all duration-500 dark:bg-slate-950/90 
+          ${open ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"}`}
+      >
+        <div className="flex flex-col items-center gap-8">
+          {navLinks.map((l, i) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              onClick={() => setOpen(false)}
+              className={`text-4xl font-black tracking-tighter transition-all duration-300 hover:text-brand-500 dark:text-white ${open ? 'translate-y-0' : 'translate-y-10'}`}
+              style={{ transitionDelay: `${i * 100}ms` }}
+            >
+              {l.label}
+            </Link>
+          ))}
+          <div className="mt-8 flex flex-col items-center gap-4">
+             {user ? (
+               <button onClick={handleLogout} className="text-xl font-bold text-red-500">Sign Out</button>
+             ) : (
+               <>
+                 <Link to="/login" onClick={() => setOpen(false)} className="text-xl font-bold dark:text-white">Login</Link>
+                 <Link to="/signup" onClick={() => setOpen(false)} className="rounded-full bg-brand-600 px-10 py-4 text-xl font-bold text-white">Join Now</Link>
+               </>
+             )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
